@@ -54,7 +54,7 @@ export default function Dashboard() {
         <Link to="/new" className="btn btn-primary">New expense</Link>
       </header>
 
-      {role === "owner" && seats !== null && (
+      {/* {role === "owner" && seats !== null && (
         <section className="card invite-card">
           <div>
             <h2>Invite your team</h2>
@@ -65,7 +65,7 @@ export default function Dashboard() {
           </div>
           <InviteCode code={business.invite_code} />
         </section>
-      )}
+      )} */}
 
       <div className="stats">
         {cards.map((c) => (
