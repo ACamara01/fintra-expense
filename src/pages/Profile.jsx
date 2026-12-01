@@ -32,13 +32,6 @@ export default function Profile() {
     }
   }
 
-  async function reset() {
-    if (window.confirm("This deletes all demo accounts, businesses and expenses in this browser. Continue?")) {
-      await api.resetDemo();
-      await refresh();
-    }
-  }
-
   return (
     <>
       <header className="page-head">
@@ -80,13 +73,6 @@ export default function Profile() {
         </div>
       </form>
 
-      <section className="card form-card">
-        <h2>Demo tools</h2>
-        <p className="muted">While we build with fake data, this clears everything saved in this browser.</p>
-        <div className="form-actions">
-          <button type="button" className="btn btn-danger" onClick={reset}>Reset demo data</button>
-        </div>
-      </section>
     </>
   );
 }

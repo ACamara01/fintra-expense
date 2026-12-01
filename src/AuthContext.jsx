@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import * as api from "./api";
+import { supabase } from "./supabaseClient";
 
 // AuthContext shares "who is signed in" with every screen, so we don't pass it around by hand.
 const AuthContext = createContext(null);
@@ -19,6 +20,12 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     refresh();
+    // If the person signs out in another tab, update this one too.
+    // setTimeout avoids calling Supabase from inside its own event handler.
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") setTimeout(refresh, 0);
+    });
+    return () => data.subscription.unsubscribe();
   }, [refresh]);
 
   async function signOut() {

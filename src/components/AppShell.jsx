@@ -2,14 +2,16 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { ROLE_LABELS, initials, isReviewer } from "../utils";
+import Icon from "./Icon";
 
-// The frame around every signed-in screen: sidebar on the left, page on the right.
+// The frame around every signed-in screen.
+// Desktop: sidebar on the left. Phone: bottom bar, and "More" opens the full menu.
 export default function AppShell() {
   const { user, membership, signOut } = useAuth();
-  const [open, setOpen] = useState(false); // is the mobile menu open?
+  const [open, setOpen] = useState(false); // is the full menu showing on a phone?
   const { role, business } = membership;
 
-  // Each role only sees the menu items it can use
+  // The full menu. Each role only sees what it can use.
   const items = [
     { to: "/", label: "Dashboard", end: true },
     { to: "/new", label: "New expense" },
@@ -22,19 +24,28 @@ export default function AppShell() {
       : []),
   ];
 
+  // The bottom bar on phones: the things people use every day
+  const tabs = [
+    { to: "/", label: "Home", icon: "home", end: true },
+    { to: "/new", label: "New", icon: "plus", add: true },
+    { to: "/my", label: "Expenses", icon: "list" },
+    ...(isReviewer(role) ? [{ to: "/approvals", label: "Approvals", icon: "check" }] : []),
+  ];
+
   return (
     <div className="shell">
       <div className="mobile-bar">
-        <button type="button" className="icon-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
-          <span className="burger" />
-        </button>
-        <span className="brand">Fintra Expense</span>
+        <span className="brand"><span className="logo-mark">F</span> Fintra Expense</span>
+        <span className="mobile-biz">{business.name}</span>
       </div>
 
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
 
       <aside className={"sidebar" + (open ? " open" : "")}>
-        <div className="brand">Fintra Expense</div>
+        <div className="sidebar-top">
+          <div className="brand"><span className="logo-mark">F</span> Fintra Expense</div>
+          <button type="button" className="close-btn" aria-label="Close menu" onClick={() => setOpen(false)}>Close</button>
+        </div>
         <div className="business-name">{business.name}</div>
 
         <nav className="side-nav" aria-label="Main">
@@ -67,6 +78,24 @@ export default function AppShell() {
       <main className="content">
         <Outlet />
       </main>
+
+      <nav className="tabbar" aria-label="Quick links">
+        {tabs.map((t) => (
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.end}
+            className={({ isActive }) => "tab" + (t.add ? " tab-add" : "") + (isActive ? " active" : "")}
+          >
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
+          </NavLink>
+        ))}
+        <button type="button" className={"tab" + (open ? " active" : "")} aria-expanded={open} onClick={() => setOpen(true)}>
+          <Icon name="menu" />
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }

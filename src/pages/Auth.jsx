@@ -9,15 +9,7 @@ function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="auth">
       <aside className="auth-aside">
-        {/* <div className="brand"><span className="logo-mark">AI</span> Expense AI</div> */}
-        <div>
-  <img
-    src="/logo.png"
-    alt="Expense Ai Logo"
-    style={{ width: "180px", height: "auto" }}
-  />
-</div>
-      
+        <div className="brand"><span className="logo-mark">F</span> Fintra Expense</div>
         <div>
           <h2>Know who spent it and who approved it.</h2>
           <ul className="points">
@@ -29,7 +21,7 @@ function AuthLayout({ title, subtitle, children }) {
       </aside>
       <main className="auth-main">
         <div className="auth-card">
-          <div className="brand brand-mobile"><span className="logo-mark">AI</span> Expense AI</div>
+          <div className="brand brand-mobile"><span className="logo-mark">F</span> Fintra Expense</div>
           <h1>{title}</h1>
           <p className="muted lead">{subtitle}</p>
           {children}
@@ -89,11 +81,27 @@ export function Login() {
 export function Signup() {
   const { refresh } = useAuth();
   const navigate = useNavigate();
+  const [sentTo, setSentTo] = useState(""); // set when we are waiting for the person to confirm their email
   const form = useForm({ name: "", email: "", password: "" }, async (v) => {
-    await api.signUp(v);
+    const result = await api.signUp(v);
+    if (result.needsConfirmation) {
+      setSentTo(v.email);
+      return;
+    }
     await refresh();
     navigate("/start");
   });
+
+  if (sentTo) {
+    return (
+      <AuthLayout title="Check your email" subtitle="One more step.">
+        <p className="alert alert-success" role="status">
+          We sent a confirmation link to {sentTo}. Open it, then come back and sign in.
+        </p>
+        <p className="switch"><Link to="/login">Go to sign in</Link></p>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout title="Create your account" subtitle="Next you will create a business or join one.">
@@ -115,11 +123,17 @@ export function Signup() {
 export function Forgot() {
   const [sent, setSent] = useState(false);
   const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
 
-  // Fake for now. With Supabase this sends a real reset email.
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
-    setSent(true);
+    setError("");
+    try {
+      await api.sendPasswordReset(email);
+      setSent(true);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -130,6 +144,7 @@ export function Forgot() {
         </p>
       ) : (
         <form onSubmit={submit}>
+          {error && <p className="alert alert-error" role="alert">{error}</p>}
           <Field label="Email" id="email" type="email" autoComplete="email"
             value={email} onChange={(e) => setEmail(e.target.value)} required />
           <button type="submit" className="btn btn-primary btn-block">Send reset link</button>

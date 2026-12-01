@@ -110,7 +110,7 @@ a { color: var(--primary); }
 }
 
 /* ---------- Sign in / sign up ---------- */
-.auth { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; background: #fff; }
+.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: #fff; }
 .auth-aside {
   background: var(--navy);
   color: #fff;
@@ -130,7 +130,7 @@ a { color: var(--primary); }
 .switch { margin: 20px 0 0; text-align: center; color: var(--muted); }
 
 /* ---------- Setup (create or join a business) ---------- */
-.setup { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 16px; }
+.setup { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 16px; }
 .setup-card { width: 100%; max-width: 480px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 32px; }
 .setup-foot { color: var(--muted); font-size: 14px; margin: 0; }
 .choices { display: grid; gap: 12px; }
@@ -146,7 +146,7 @@ a { color: var(--primary); }
 .choice span { color: var(--muted); font-size: 14px; }
 
 /* ---------- App frame ---------- */
-.shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; min-height: 100dvh; }
 .mobile-bar, .scrim { display: none; }
 
 .sidebar {
@@ -338,4 +338,83 @@ a { color: var(--primary); }
   .filters { grid-template-columns: 1fr; }
   .add-row { flex-direction: column; align-items: stretch; }
   .add-row .btn { width: 100%; }
+}
+
+/* ======================================================
+   Phone improvements
+   ====================================================== */
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+button, .btn, .chip, .nav-link, .tab { touch-action: manipulation; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+.receipt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.field .receipt-actions label.btn { display: inline-flex; margin: 0; font-size: 15px; font-weight: 600; cursor: pointer; }
+.field .receipt-actions label.btn:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+.field input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
+.close-btn { display: none; }
+.sidebar-top { display: flex; align-items: center; justify-content: space-between; }
+.mobile-only, .tabbar { display: none; }
+
+@media (max-width: 900px) {
+  .desktop-only { display: none !important; }
+  .mobile-only { display: inline-flex; }
+
+  /* Top bar: name on the left, business on the right */
+  .mobile-bar { justify-content: space-between; padding-top: calc(10px + env(safe-area-inset-top)); }
+  .mobile-biz { font-size: 13px; color: rgba(255,255,255,0.75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+
+  /* Bottom bar */
+  .tabbar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 20;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 58px; padding: 6px 2px;
+    border: 0; background: none;
+    font: inherit; font-size: 12px; color: var(--muted); text-decoration: none; cursor: pointer;
+  }
+  .tab.active { color: var(--primary); font-weight: 600; }
+  .tab-add .tab-icon { width: 36px; height: 36px; padding: 7px; border-radius: 50%; background: var(--primary); color: #fff; }
+  .tab-add { color: var(--primary); font-weight: 600; }
+
+  .content { padding: 20px 16px calc(88px + env(safe-area-inset-bottom)); }
+
+  /* Full menu opened by More */
+  .sidebar { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .close-btn { display: block; background: none; border: 0; padding: 8px; color: rgba(255,255,255,0.8); font: inherit; font-size: 14px; cursor: pointer; }
+  .nav-link { padding: 13px 12px; }
+
+  /* 16px text stops iPhones from zooming in when you tap a field */
+  .field input, .field select, .field textarea, .table select { font-size: 16px; }
+
+  .btn-sm { height: 44px; }
+  h1 { font-size: 22px; }
+  .auth-main { padding: 28px 20px; align-items: flex-start; }
+  .setup-card { padding: 24px 20px; }
+
+  /* Dashboard cards use less height */
+  .stats { grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat { padding: 14px 16px; }
+  .stat-value { font-size: 24px; }
+
+  .filters { display: none; }
+  .filters.open { display: grid; margin-bottom: 12px; }
+  .q-actions .btn { flex: 1; }
+  .table td { overflow-wrap: anywhere; }
+
+  /* Pop-ups slide up from the bottom, like phone sheets */
+  .dialog { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: 16px 16px 0 0; }
+  .dialog-body { padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); }
+  .dialog .form-actions { flex-direction: column-reverse; }
+  .dialog .form-actions .btn { width: 100%; }
 }

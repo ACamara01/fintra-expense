@@ -12,6 +12,7 @@ export default function AllExpenses() {
   const { business } = membership;
   const [expenses, setExpenses] = useState(null);
   const [filters, setFilters] = useState(emptyFilters);
+  const [showFilters, setShowFilters] = useState(false); // on phones the filters start folded
 
   useEffect(() => { api.getAllExpenses(user).then(setExpenses); }, [user]);
 
@@ -59,7 +60,12 @@ export default function AllExpenses() {
         </button>
       </header>
 
-      <section className="card filters">
+      <button type="button" className="btn btn-secondary btn-block mobile-only" aria-expanded={showFilters}
+        onClick={() => setShowFilters(!showFilters)}>
+        {showFilters ? "Hide filters" : "Filters"}{filtering ? " (on)" : ""}
+      </button>
+
+      <section className={"card filters" + (showFilters ? " open" : "")}>
         <Field label="Search" id="search" name="search" placeholder="Description or person"
           value={filters.search} onChange={update} />
         <Field as="select" label="Status" id="status" name="status" value={filters.status} onChange={update}>

@@ -11,6 +11,7 @@ import ExpenseForm from "./pages/ExpenseForm";
 import MyExpenses from "./pages/MyExpenses";
 import NotFound from "./pages/NotFound";
 import Profile from "./pages/Profile";
+import ResetPassword from "./pages/ResetPassword";
 import Settings from "./pages/Settings";
 import Team from "./pages/Team";
 import "./App.css";
@@ -52,6 +53,8 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/reset" element={<ResetPassword />} />
+
           <Route element={<PublicOnly />}>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />

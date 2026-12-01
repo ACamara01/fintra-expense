@@ -28,7 +28,7 @@ export default function MyExpenses() {
           <h1>My expenses</h1>
           <p className="muted">Check whether the expenses you added have been approved.</p>
         </div>
-        <Link to="/new" className="btn btn-primary">New expense</Link>
+        <Link to="/new" className="btn btn-primary desktop-only">New expense</Link>
       </header>
 
       {flash && <p className="alert alert-success" role="status">{flash}</p>}

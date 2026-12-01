@@ -102,9 +102,18 @@ export default function ExpenseForm() {
           value={form.description} onChange={update} required />
 
         <div className="field">
-          <label htmlFor="receipt">Receipt photo</label>
-          {/* capture opens the phone camera. accept limits the choice to images. */}
-          <input id="receipt" type="file" accept="image/*" capture="environment" onChange={pickReceipt} />
+          <span className="field-label">Receipt photo</span>
+          <div className="receipt-actions">
+            {/* capture opens the camera. The second button lets people pick a photo they already have. */}
+            <label className="btn btn-secondary">
+              Take photo
+              <input className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={pickReceipt} />
+            </label>
+            <label className="btn btn-secondary">
+              Choose file
+              <input className="visually-hidden" type="file" accept="image/*" onChange={pickReceipt} />
+            </label>
+          </div>
           <small className="hint">
             {form.receipt_name ? `Attached: ${form.receipt_name}. ` : ""}Photos will be compressed before upload.
           </small>
