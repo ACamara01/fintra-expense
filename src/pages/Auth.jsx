@@ -26,7 +26,7 @@ function AuthLayout({ title, subtitle, children }) {
       </aside>
       <main className="auth-main">
         <div className="auth-card">
-          <div className="brand brand-mobile"><span className="logo-mark">F</span> Fintra Expense</div>
+          <div className="brand brand-mobile"><span className="logo-mark">FE</span> Fintra Expense</div>
           <h1>{title}</h1>
           <p className="muted lead">{subtitle}</p>
           {children}

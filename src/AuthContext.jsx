@@ -11,12 +11,24 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   // Reads the session again. Call it after sign in, sign out, or any change to the business.
+
   const refresh = useCallback(async () => {
-    const current = await api.getSession();
-    setUser(current);
-    setMembership(current ? await api.getMembership(current.id) : null);
-    setLoading(false);
+    try {
+      const current = await api.getSession();
+      const m = current ? await api.getMembership(current.id) : null;
+      // set both together so no screen ever sees "user but no membership yet"
+      setUser(current);
+      setMembership(m);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  // const refresh = useCallback(async () => {
+  //   const current = await api.getSession();
+  //   setUser(current);
+  //   setMembership(current ? await api.getMembership(current.id) : null);
+  //   setLoading(false);
+  // }, []);
 
   useEffect(() => {
     refresh();

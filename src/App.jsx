@@ -34,9 +34,14 @@ function RequireAuth() {
 
 // The main app needs a business. If there is none, go set one up.
 function RequireBusiness() {
-  const { membership } = useAuth();
+  const { membership, loading } = useAuth();
+  if (loading) return null;
   return membership ? <AppShell /> : <Navigate to="/start" replace />;
 }
+// function RequireBusiness() {
+//   const { membership } = useAuth();
+//   return membership ? <AppShell /> : <Navigate to="/start" replace />;
+// }
 
 // Some pages are only for certain roles (for example, only the owner sees Team)
 function RequireRole({ allow }) {
