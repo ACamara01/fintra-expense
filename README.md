@@ -8,3 +8,4 @@ Copy these files into the Vite project:
 Then replace/add: src/main.jsx, src/App.jsx, src/App.css, src/api.js, src/screens/*
 Delete src/index.css (main.jsx no longer imports it). Run: npm run dev
 # expense-ai
+# fintra-expense
