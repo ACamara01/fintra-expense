@@ -35,7 +35,7 @@ export default function AppShell() {
   return (
     <div className="shell">
       <div className="mobile-bar">
-        <span className="brand"><span className="logo-mark">F</span> Fintra Expense</span>
+        <span className="brand"><span className="logo-mark">FE</span> Fintra Expense</span>
         <span className="mobile-biz">{business.name}</span>
       </div>
 
@@ -43,7 +43,7 @@ export default function AppShell() {
 
       <aside className={"sidebar" + (open ? " open" : "")}>
         <div className="sidebar-top">
-          <div className="brand"><span className="logo-mark">F</span> Fintra Expense</div>
+          <div className="brand"><span className="logo-mark">FE</span> Fintra Expense</div>
           <button type="button" className="close-btn" aria-label="Close menu" onClick={() => setOpen(false)}>Close</button>
         </div>
         <div className="business-name">{business.name}</div>

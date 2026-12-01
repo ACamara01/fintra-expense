@@ -9,7 +9,12 @@ function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="auth">
       <aside className="auth-aside">
-        <div className="brand"><span className="logo-mark">F</span> Fintra Expense</div>
+      <div>
+  <img
+    src="/logo.png"
+    style={{ width: "180px", height: "auto" }}
+  />
+</div>
         <div>
           <h2>Know who spent it and who approved it.</h2>
           <ul className="points">
