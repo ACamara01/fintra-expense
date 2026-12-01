@@ -13,7 +13,7 @@ function SetupLayout({ title, subtitle, children }) {
   return (
     <div className="setup">
       <div className="setup-card">
-        <div className="brand brand-dark"><span className="logo-mark">AI</span> Expense AI</div>
+        <div className="brand brand-dark"><span className="logo-mark"></span>Fintra Expense</div>
         <h1>{title}</h1>
         <p className="muted lead">{subtitle}</p>
         {children}

@@ -81,7 +81,7 @@ export function Login() {
         <p className="right"><Link to="/forgot">Forgot password?</Link></p>
         <button type="submit" className="btn btn-primary btn-block" disabled={form.busy}>Sign in</button>
       </form>
-      <p className="switch">New to Expense AI? <Link to="/signup">Create an account</Link></p>
+      <p className="switch">New to Fintra Expense? <Link to="/signup">Create an account</Link></p>
     </AuthLayout>
   );
 }

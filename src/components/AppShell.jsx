@@ -28,13 +28,13 @@ export default function AppShell() {
         <button type="button" className="icon-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
           <span className="burger" />
         </button>
-        <span className="brand"><span className="logo-mark">AI</span> Expense AI</span>
+        <span className="brand">Fintra Expense</span>
       </div>
 
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
 
       <aside className={"sidebar" + (open ? " open" : "")}>
-        <div className="brand"><span className="logo-mark">AI</span>FintraExpense</div>
+        <div className="brand">Fintra Expense</div>
         <div className="business-name">{business.name}</div>
 
         <nav className="side-nav" aria-label="Main">
