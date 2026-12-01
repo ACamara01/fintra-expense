@@ -34,7 +34,7 @@ export default function AppShell() {
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
 
       <aside className={"sidebar" + (open ? " open" : "")}>
-        <div className="brand"><span className="logo-mark">AI</span> Expense AI</div>
+        <div className="brand"><span className="logo-mark">AI</span>FintraExpense</div>
         <div className="business-name">{business.name}</div>
 
         <nav className="side-nav" aria-label="Main">
