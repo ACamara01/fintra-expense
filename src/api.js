@@ -33,10 +33,21 @@ export async function signUp({ name, email, password }) {
   return { needsConfirmation: !data.session };
 }
 
+// export async function signIn({ email, password }) {
+//   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+//   if (error) {
+//     throw new Error(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
+//   }
+// }
 export async function signIn({ email, password }) {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) {
-    throw new Error(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
+    const message = error.message.toLowerCase();
+    if (message === "invalid login credentials") throw new Error("Wrong email or password.");
+    if (message.includes("not confirmed")) {
+      throw new Error("Please confirm your email first. Open the link we sent to your inbox, then sign in.");
+    }
+    throw new Error(error.message);
   }
 }
 

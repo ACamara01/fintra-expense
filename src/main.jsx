@@ -8,3 +8,8 @@ createRoot(document.getElementById("root")).render(
     <App />
   </StrictMode>
 );
+
+// Makes the app installable. Nothing is cached, so data stays live.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js");
+}

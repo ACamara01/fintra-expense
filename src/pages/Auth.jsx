@@ -9,12 +9,9 @@ function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="auth">
       <aside className="auth-aside">
-      <div>
-  <img
-    src="/logo.png"
-    style={{ width: "180px", height: "auto" }}
-  />
-</div>
+        <div>
+          <img src="/logo.png" alt="Fintra Expense" style={{ width: "180px", height: "auto" }} />
+        </div>
         <div>
           <h2>Know who spent it and who approved it.</h2>
           <ul className="points">
@@ -36,7 +33,8 @@ function AuthLayout({ title, subtitle, children }) {
   );
 }
 
-// Small helper: keeps form values, error text and "busy" state for any form on this page
+// Keeps form values, error text and "busy" state for any form on this page.
+// form.field("email") gives an input its id, name, value and onChange in one go.
 function useForm(initial, action) {
   const [values, setValues] = useState(initial);
   const [error, setError] = useState("");
@@ -50,6 +48,8 @@ function useForm(initial, action) {
     setBusy(true);
     try {
       await action(values);
+      // On success we stay busy on purpose: the page is about to change, so the loader
+      // keeps covering the screen instead of flickering off for a moment.
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -135,7 +135,7 @@ export function Forgot() {
     setError("");
     try {
       await api.sendPasswordReset(email);
-      setSent(true);
+    setSent(true);
     } catch (err) {
       setError(err.message);
     }
