@@ -17,12 +17,19 @@ export default function ExpenseDetail() {
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [receipt, setReceipt] = useState(null); // null = loading, "" = no photo saved
+  const [viewReceipt, setViewReceipt] = useState(false);
 
   const load = useCallback(
     () => api.getExpense(user, id).then(setExpense).catch((err) => setLoadError(err.message)),
     [user, id]
   );
   useEffect(() => { load(); }, [load]);
+
+  // The receipt photo is loaded on its own, so the page shows up without waiting for the image
+  useEffect(() => {
+    api.getReceipt(id).then(setReceipt).catch(() => setReceipt(""));
+  }, [id]);
 
   if (loadError) return <NotFound title="Expense not found" message={loadError} />;
   if (!expense) return null;
@@ -76,7 +83,6 @@ export default function ExpenseDetail() {
           <div><dt>Date</dt><dd>{formatDate(expense.date)}</dd></div>
           <div><dt>Spent by</dt><dd>{expense.spent_by}</dd></div>
           <div><dt>Added by</dt><dd>{expense.submitted_by}</dd></div>
-          <div><dt>Receipt</dt><dd>{expense.receipt_name || "No receipt attached"}</dd></div>
         </dl>
 
         <div className="actions-row">
@@ -88,6 +94,29 @@ export default function ExpenseDetail() {
             </>
           )}
         </div>
+      </section>
+
+      <section className="card form-card">
+        <h2>Receipt</h2>
+        {receipt === null ? (
+          <p className="muted">Loading…</p>
+        ) : receipt ? (
+          <>
+            <button type="button" className="receipt-thumb" onClick={() => setViewReceipt(true)}
+              aria-label="View receipt full size">
+              <img src={receipt} alt={`Receipt for ${expense.description}`} />
+            </button>
+            <div className="actions-row">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setViewReceipt(true)}>View full size</button>
+              <a className="btn btn-secondary btn-sm" href={receipt} download={expense.receipt_name || "receipt.jpg"}>Download</a>
+            </div>
+          </>
+        ) : (
+          <p className="muted">
+            {expense.receipt_name ? `${expense.receipt_name} was attached, but no image was saved.` : "No receipt attached."}
+            {editable && " You can add a photo by editing this expense."}
+          </p>
+        )}
       </section>
 
       <section className="card form-card">
@@ -107,6 +136,13 @@ export default function ExpenseDetail() {
         <div className="form-actions">
           <button type="button" className="btn btn-secondary" onClick={() => setConfirmDelete(false)}>Cancel</button>
           <button type="button" className="btn btn-danger-solid" onClick={remove}>Delete expense</button>
+        </div>
+      </Dialog>
+
+      <Dialog open={viewReceipt} title="Receipt" onClose={() => setViewReceipt(false)}>
+        {receipt && <img className="receipt-full" src={receipt} alt={`Receipt for ${expense.description}`} />}
+        <div className="form-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => setViewReceipt(false)}>Close</button>
         </div>
       </Dialog>
     </>

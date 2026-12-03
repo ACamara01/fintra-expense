@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import * as api from "../api";
 import { useAuth } from "../AuthContext";
 import Field from "../components/Field";
+import { compressImage } from "../utils";
 
 const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
 
@@ -21,7 +22,9 @@ export default function ExpenseForm() {
     spent_by: "",
     description: "",
     receipt_name: "",
+    receipt_data: "", // the compressed photo, used for the preview and saved on submit
   });
+  const [receiptTouched, setReceiptTouched] = useState(false); // only send the photo if it changed
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -37,8 +40,12 @@ export default function ExpenseForm() {
         setForm({
           amount: e.amount, category: e.category, date: e.date,
           spent_by: e.spent_by === user.name ? "" : e.spent_by,
-          description: e.description, receipt_name: e.receipt_name,
+          description: e.description, receipt_name: e.receipt_name, receipt_data: "",
         });
+        // The photo is loaded separately, so the expense lists never carry images
+        api.getReceipt(id)
+          .then((img) => setForm((f) => ({ ...f, receipt_data: img })))
+          .catch(() => {});
       })
       .catch((err) => setError(err.message));
   }, [editing, id, user, navigate]);
@@ -46,10 +53,24 @@ export default function ExpenseForm() {
   // One function for all the inputs: it uses each input's name
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  // For now we only keep the file name. Real upload comes with the database.
-  function pickReceipt(e) {
+  // Shrink the photo, then keep it so the person can check it before submitting
+  async function pickReceipt(e) {
     const file = e.target.files[0];
-    if (file) setForm({ ...form, receipt_name: file.name });
+    e.target.value = ""; // lets people pick the same file again
+    if (!file) return;
+    try {
+      const receipt_data = await compressImage(file);
+      setForm((f) => ({ ...f, receipt_name: file.name, receipt_data }));
+      setReceiptTouched(true);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function removeReceipt() {
+    setForm({ ...form, receipt_name: "", receipt_data: "" });
+    setReceiptTouched(true);
   }
 
   async function submit(e) {
@@ -57,7 +78,11 @@ export default function ExpenseForm() {
     setError("");
     setBusy(true);
     // If "Spent by" is empty, the person adding the expense is the one who spent it
-    const data = { ...form, spent_by: form.spent_by.trim() || user.name };
+    const data = {
+      ...form,
+      spent_by: form.spent_by.trim() || user.name,
+      receipt_data: receiptTouched ? form.receipt_data : undefined,
+    };
     try {
       if (editing) {
         await api.updateExpense(user, id, data);
@@ -114,9 +139,23 @@ export default function ExpenseForm() {
               <input className="visually-hidden" type="file" accept="image/*" onChange={pickReceipt} />
             </label>
           </div>
-          <small className="hint">
-            {form.receipt_name ? `Attached: ${form.receipt_name}. ` : ""}Photos will be compressed before upload.
-          </small>
+
+          {form.receipt_data ? (
+            <div className="receipt-preview">
+              <img src={form.receipt_data} alt="Receipt preview" />
+              <div>
+                <small className="hint">Check this is the right receipt.</small>
+                <small className="hint">{form.receipt_name}</small>
+                <button type="button" className="link-btn" onClick={removeReceipt}>Remove</button>
+              </div>
+            </div>
+          ) : (
+            <small className="hint">
+              {form.receipt_name
+                ? `${form.receipt_name} was attached before, but no image was saved. Choose the photo again.`
+                : "No photo yet. Photos are compressed before upload."}
+            </small>
+          )}
         </div>
 
         <div className="form-actions">

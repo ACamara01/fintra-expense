@@ -17,7 +17,7 @@ create table public.businesses (
   name text not null check (length(trim(name)) > 0),
   currency text not null default 'GMD',
   invite_code text not null unique,
-  categories text[] not null default array['Transport','Office supplies','Meals','Utilities','Rent','Salaries','Other'],
+  categories text[] not null default array['Office supplies','Meals','Utilities','Rent','Salaries','Other'],
   created_at timestamptz not null default now()
 );
 
@@ -337,6 +337,38 @@ begin
   update public.expenses set status = 'paid', paid_by = v_name, paid_at = now() where id = p_id returning * into v_exp;
   return v_exp;
 end $$;
+
+-- Receipt photos, one per expense, kept in their own table so the expense lists stay fast
+create table public.expense_receipts (
+  expense_id uuid primary key references public.expenses (id) on delete cascade,
+  image text not null
+    check (image like 'data:image/jpeg;base64,%' and length(image) < 600000),
+  created_at timestamptz not null default now()
+);
+
+alter table public.expense_receipts enable row level security;
+
+revoke all on public.expense_receipts from anon, authenticated;
+grant select, insert, update, delete on public.expense_receipts to authenticated;
+
+-- Anyone who can see the expense can see its receipt
+create policy receipts_select on public.expense_receipts for select to authenticated
+  using (exists (select 1 from public.expenses e where e.id = expense_id));
+
+-- Only the person who added the expense can add, change or remove it, and only while it is pending
+create policy receipts_insert on public.expense_receipts for insert to authenticated
+  with check (exists (select 1 from public.expenses e
+    where e.id = expense_id and e.user_id = auth.uid() and e.status = 'pending'));
+
+create policy receipts_update on public.expense_receipts for update to authenticated
+  using (exists (select 1 from public.expenses e
+    where e.id = expense_id and e.user_id = auth.uid() and e.status = 'pending'))
+  with check (exists (select 1 from public.expenses e
+    where e.id = expense_id and e.user_id = auth.uid() and e.status = 'pending'));
+
+create policy receipts_delete on public.expense_receipts for delete to authenticated
+  using (exists (select 1 from public.expenses e
+    where e.id = expense_id and e.user_id = auth.uid() and e.status = 'pending'));
 
 -- ---------- Lock down who may call the functions ----------
 -- Only signed-in people can call them. The helper and trigger functions are not callable from the app.

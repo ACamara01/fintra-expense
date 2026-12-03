@@ -126,6 +126,18 @@ export async function joinBusiness(user, code) {
 
 // ---------- Expenses ----------
 
+// Receipt photos live in their own table, so the expense lists stay light
+export async function getReceipt(id) {
+  const row = check(await supabase.from("expense_receipts").select("image").eq("expense_id", id).maybeSingle());
+  return row ? row.image : "";
+}
+
+// An empty image removes the receipt
+async function saveReceipt(id, image) {
+  if (!image) check(await supabase.from("expense_receipts").delete().eq("expense_id", id));
+  else check(await supabase.from("expense_receipts").upsert({ expense_id: id, image }));
+}
+
 export async function addExpense(user, data) {
   const amount = Number(data.amount);
   if (!(amount > 0)) throw new Error("Enter an amount greater than zero.");
@@ -144,6 +156,13 @@ export async function addExpense(user, data) {
       .select()
       .single()
   );
+  if (data.receipt_data) {
+    try {
+      await saveReceipt(row.id, data.receipt_data);
+    } catch {
+      throw new Error("The expense was saved, but the receipt photo could not be uploaded. Open it from My expenses and edit it to try again.");
+    }
+  }
   return fix(row);
 }
 
@@ -183,6 +202,8 @@ export async function updateExpense(user, id, data) {
       .select()
   );
   if (rows.length === 0) throw new Error("This expense was already reviewed, so it can't be changed.");
+  // undefined means the photo was not touched, so leave it as it is
+  if (data.receipt_data !== undefined) await saveReceipt(id, data.receipt_data);
   return fix(rows[0]);
 }
 
@@ -199,6 +220,81 @@ export async function reviewExpense(user, id, decision, reason = "") {
 export async function markPaid(user, id) {
   return fix(check(await supabase.rpc("mark_paid", { p_id: id })));
 }
+// ---------- Expenses ----------
+
+// export async function addExpense(user, data) {
+//   const amount = Number(data.amount);
+//   if (!(amount > 0)) throw new Error("Enter an amount greater than zero.");
+//   // Who added it, the business and the status are filled in by the database
+//   const row = check(
+//     await supabase
+//       .from("expenses")
+//       .insert({
+//         amount,
+//         category: data.category,
+//         date: data.date,
+//         spent_by: data.spent_by,
+//         description: data.description.trim(),
+//         receipt_name: data.receipt_name || "",
+//       })
+//       .select()
+//       .single()
+//   );
+//   return fix(row);
+// }
+
+// export async function getMyExpenses(user) {
+//   const rows = check(
+//     await supabase.from("expenses").select("*").eq("user_id", user.id).order("created_at", { ascending: false })
+//   );
+//   return rows.map(fix);
+// }
+
+// // The database only returns the whole business to the owner, manager and finance
+// export async function getAllExpenses() {
+//   const rows = check(await supabase.from("expenses").select("*").order("created_at", { ascending: false }));
+//   return rows.map(fix);
+// }
+
+// export async function getExpense(user, id) {
+//   const row = check(await supabase.from("expenses").select("*").eq("id", id).maybeSingle());
+//   if (!row) throw new Error("Expense not found.");
+//   return fix(row);
+// }
+
+// // Staff can change or delete their own expense only while it is still pending
+// export async function updateExpense(user, id, data) {
+//   const rows = check(
+//     await supabase
+//       .from("expenses")
+//       .update({
+//         amount: Number(data.amount),
+//         category: data.category,
+//         date: data.date,
+//         spent_by: data.spent_by,
+//         description: data.description.trim(),
+//         receipt_name: data.receipt_name || "",
+//       })
+//       .eq("id", id)
+//       .select()
+//   );
+//   if (rows.length === 0) throw new Error("This expense was already reviewed, so it can't be changed.");
+//   return fix(rows[0]);
+// }
+
+// export async function deleteExpense(user, id) {
+//   const rows = check(await supabase.from("expenses").delete().eq("id", id).select("id"));
+//   if (rows.length === 0) throw new Error("This expense was already reviewed, so it can't be deleted.");
+// }
+
+// // decision is "approved" or "rejected". A rejection needs a reason.
+// export async function reviewExpense(user, id, decision, reason = "") {
+//   return fix(check(await supabase.rpc("review_expense", { p_id: id, p_decision: decision, p_reason: reason })));
+// }
+
+// export async function markPaid(user, id) {
+//   return fix(check(await supabase.rpc("mark_paid", { p_id: id })));
+// }
 
 // ---------- Team (owner only) ----------
 
