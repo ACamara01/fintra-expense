@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:clean": "lsof -ti :5174 | xargs kill 2>/dev/null; vite"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

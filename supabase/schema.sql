@@ -403,3 +403,154 @@ grant execute on function public.change_member_role(uuid, text) to authenticated
 grant execute on function public.remove_member(uuid) to authenticated;
 grant execute on function public.review_expense(uuid, text, text) to authenticated;
 grant execute on function public.mark_paid(uuid) to authenticated;
+
+
+-- =====================================================================
+-- Fintra Expense: ADDITION to schema.sql
+-- Email-linked member codes (valid 24 hours, owner can cancel)
+--
+-- 1. Paste this at the END of supabase/schema.sql so the file stays complete.
+-- 2. In schema.sql, DELETE the old join_business function (the one that looks up
+--    businesses.invite_code). The new version below replaces it.
+-- 3. To apply it to your live database: Supabase > SQL Editor > New query > paste
+--    THIS part only > Run. (Do not re-run the whole old schema.)
+-- =====================================================================
+
+-- ---------- Table: codes that belong to one email address ----------
+
+create table public.member_invites (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses (id) on delete cascade,
+  email text not null,
+  role text not null check (role in ('manager', 'finance', 'staff')),
+  code text not null unique,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '24 hours'
+);
+
+-- No policies on purpose: the table is only reachable through the functions below
+alter table public.member_invites enable row level security;
+revoke all on public.member_invites from anon, authenticated;
+
+-- ---------- Functions ----------
+
+create function public.gen_member_code() returns text
+language plpgsql as $$
+declare
+  chars constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; -- no 0, O, 1 or I
+  v_code text;
+  i int;
+begin
+  loop
+    v_code := '';
+    for i in 1..6 loop
+      v_code := v_code || substr(chars, 1 + floor(random() * length(chars))::int, 1);
+    end loop;
+    exit when not exists (select 1 from public.member_invites where member_invites.code = v_code);
+  end loop;
+  return v_code;
+end $$;
+
+-- Owner creates a code for one email
+create function public.create_member_invite(p_email text, p_role text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_business uuid := public.current_business_id();
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_count int;
+  v_code text;
+begin
+  if public.current_role_name() is distinct from 'owner' then raise exception 'Only the owner can do this.'; end if;
+  if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Enter a valid email address.'; end if;
+  if p_role not in ('manager', 'finance', 'staff') then raise exception 'Choose manager, finance or staff.'; end if;
+
+  -- Lock the business so two requests can't take the last seat together
+  perform 1 from public.businesses where id = v_business for update;
+
+  -- Clear old expired codes, and any earlier code for this same email
+  delete from public.member_invites
+    where business_id = v_business and (expires_at <= now() or email = v_email);
+
+  if exists (select 1 from public.profiles p join public.memberships m on m.user_id = p.id
+             where lower(p.email) = v_email) then
+    raise exception 'This person already belongs to a business.';
+  end if;
+
+  -- Members plus waiting codes must stay within 5
+  select (select count(*) from public.memberships where business_id = v_business)
+       + (select count(*) from public.member_invites where business_id = v_business)
+    into v_count;
+  if v_count >= 5 then
+    raise exception 'Your team is full. Remove a member or cancel a waiting code first.';
+  end if;
+
+  v_code := public.gen_member_code();
+  insert into public.member_invites (business_id, email, role, code)
+    values (v_business, v_email, p_role, v_code);
+  return v_code;
+end $$;
+
+-- Owner sees the codes that are still waiting
+create function public.get_member_invites() returns table (id uuid, email text, role text, code text, expires_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.current_role_name() is distinct from 'owner' then raise exception 'Only the owner can do this.'; end if;
+  return query
+    select i.id, i.email, i.role, i.code, i.expires_at
+    from public.member_invites i
+    where i.business_id = public.current_business_id() and i.expires_at > now()
+    order by i.created_at desc;
+end $$;
+
+-- Owner cancels a code any time
+create function public.cancel_member_invite(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.current_role_name() is distinct from 'owner' then raise exception 'Only the owner can do this.'; end if;
+  delete from public.member_invites where id = p_id and business_id = public.current_business_id();
+  if not found then raise exception 'Code not found.'; end if;
+end $$;
+
+-- Replaces the old join_business: the code must match the signed-in email
+create or replace function public.join_business(p_code text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_invite public.member_invites;
+  v_count int;
+begin
+  if auth.uid() is null then raise exception 'Please sign in first.'; end if;
+  if exists (select 1 from public.memberships where user_id = auth.uid()) then
+    raise exception 'You already belong to a business.';
+  end if;
+
+  select * into v_invite from public.member_invites where code = upper(trim(p_code)) for update;
+  if not found then
+    raise exception 'That code was not found. Check it with your business owner.';
+  end if;
+  if v_invite.expires_at <= now() then
+    raise exception 'This code has expired. Ask your business owner for a new one.';
+  end if;
+  if lower(v_invite.email) <> lower(coalesce(auth.jwt() ->> 'email', '')) then
+    raise exception 'This code was not created for your email address.';
+  end if;
+
+  perform 1 from public.businesses where id = v_invite.business_id for update;
+  select count(*) into v_count from public.memberships where business_id = v_invite.business_id;
+  if v_count >= 5 then raise exception 'This business has reached its limit of 5 members.'; end if;
+
+  insert into public.memberships (user_id, business_id, role)
+    values (auth.uid(), v_invite.business_id, v_invite.role);
+  delete from public.member_invites where id = v_invite.id;
+  return v_invite.business_id;
+end $$;
+
+-- ---------- Who may call what ----------
+
+revoke all on function public.gen_member_code() from public, anon, authenticated;
+revoke all on function public.create_member_invite(text, text) from public, anon, authenticated;
+revoke all on function public.get_member_invites() from public, anon, authenticated;
+revoke all on function public.cancel_member_invite(uuid) from public, anon, authenticated;
+
+grant execute on function public.create_member_invite(text, text) to authenticated;
+grant execute on function public.get_member_invites() to authenticated;
+grant execute on function public.cancel_member_invite(uuid) to authenticated;
